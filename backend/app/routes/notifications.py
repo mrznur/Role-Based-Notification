@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from app.database import get_db
-from app.schemas.notification import NotificationCreate, NotificationOut, UserNotificationOut, UnreadCountOut
+from app.schemas.notification import NotificationCreate, NotificationOut, UserNotificationOut, UnreadCountOut, SentNotificationOut
 from app.services import notification_service
 from app.sse import active_sse_connections
 
@@ -50,6 +50,12 @@ async def create_notification(
             await message_queue.put(sse_payload)
 
     return created_notification
+
+
+@router.get("/sent/{user_id}", response_model=List[SentNotificationOut])
+def get_sent_notifications(user_id: int, database_session: Session = Depends(get_db)):
+    """Returns all notifications sent by a specific user with recipient/read stats."""
+    return notification_service.get_sent_notifications(database_session, user_id)
 
 
 @router.get("/user/{user_id}", response_model=List[UserNotificationOut])

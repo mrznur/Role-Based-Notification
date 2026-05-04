@@ -19,3 +19,6 @@ export const markRead = (userNotificationId) =>
 
 export const markUnread = (userNotificationId) =>
   api.patch(`/notifications/${userNotificationId}/unread`)
+
+export const getSentNotifications = (userId) =>
+  api.get(`/notifications/sent/${userId}`)

@@ -55,7 +55,10 @@ def create_notification(database_session: Session, notification_data: Notificati
         )
 
     # Step 4: Create one delivery record per target user
+    # Exclude the sender — admins don't receive their own broadcasts
     for user in target_users:
+        if user.id == notification_data.sent_by_user_id:
+            continue  # skip the sender
         delivery_record = UserNotification(
             user_id         = user.id,
             notification_id = new_notification.id,
@@ -137,3 +140,45 @@ def update_read_status(database_session: Session, delivery_record_id: int, is_re
     database_session.refresh(delivery_record)
 
     return delivery_record
+
+
+def get_sent_notifications(database_session: Session, user_id: int) -> List[dict]:
+    """
+    Returns all notifications sent by a specific user, newest first.
+    Includes how many recipients received each one.
+    """
+    sent_notifications = (
+        database_session.query(Notification)
+        .filter(Notification.sent_by_user_id == user_id)
+        .order_by(Notification.created_at.desc())
+        .all()
+    )
+
+    result = []
+    for notification in sent_notifications:
+        # Count how many users received this notification
+        recipient_count = (
+            database_session.query(UserNotification)
+            .filter(UserNotification.notification_id == notification.id)
+            .count()
+        )
+        # Count how many have read it
+        read_count = (
+            database_session.query(UserNotification)
+            .filter(
+                UserNotification.notification_id == notification.id,
+                UserNotification.is_read == True
+            )
+            .count()
+        )
+        result.append({
+            "id":              notification.id,
+            "title":           notification.title,
+            "message":         notification.message,
+            "audience_type":   notification.audience_type,
+            "created_at":      notification.created_at,
+            "recipient_count": recipient_count,
+            "read_count":      read_count,
+        })
+
+    return result

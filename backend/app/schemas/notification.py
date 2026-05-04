@@ -41,3 +41,16 @@ class UserNotificationOut(BaseModel):
 
 class UnreadCountOut(BaseModel):
     unread_count: int
+
+
+class SentNotificationOut(BaseModel):
+    id: int
+    title: str
+    message: str
+    audience_type: AudienceTypeEnum
+    created_at: datetime
+    recipient_count: int
+    read_count: int
+
+    class Config:
+        from_attributes = True

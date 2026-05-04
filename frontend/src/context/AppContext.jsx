@@ -98,4 +98,6 @@ export function AppProvider({ children }) {
   )
 }
 
-export
+export function useApp() {
+  return useContext(AppContext)
+}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useApp } from '../context/AppContext'
-import { ChevronRightIcon, PlusIcon, BoltIcon, XIcon } from './Icons'
+import { ChevronRightIcon, BoltIcon, XIcon } from './Icons'
 import { ROLE_COLORS } from '../utils/roleStyles'
 
 // Colored square avatar with initials
@@ -37,18 +37,13 @@ export default function Sidebar({ onClose }) {
           </div>
           <span className="font-black text-white text-base truncate tracking-tight">NotifyHub</span>
         </div>
-        <div className="flex items-center gap-1">
-          <button className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition flex-shrink-0">
-            <PlusIcon className="w-3.5 h-3.5 text-white" />
-          </button>
-          {/* Close button — only visible on mobile */}
-          <button
-            onClick={onClose}
-            className="lg:hidden w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition flex-shrink-0"
-          >
-            <XIcon className="w-3.5 h-3.5 text-white" />
-          </button>
-        </div>
+        {/* Close button — only visible on mobile */}
+        <button
+          onClick={onClose}
+          className="lg:hidden w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition flex-shrink-0"
+        >
+          <XIcon className="w-3.5 h-3.5 text-white" />
+        </button>
       </div>
 
       {/* Members list */}
@@ -118,4 +113,17 @@ export default function Sidebar({ onClose }) {
               <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-400 border-2 border-slack-sidebar" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-
+              <p className="text-sm font-bold text-white truncate leading-tight">{activeUser.name}</p>
+              <p className="text-xs text-slack-text truncate leading-tight mt-0.5">{activeUser.role}</p>
+            </div>
+            {unreadCount > 0 && (
+              <span className="bg-red-500 text-white text-[11px] font-black px-1.5 py-0.5 rounded-full leading-none flex-shrink-0">
+                {unreadCount}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+    </aside>
+  )
+}

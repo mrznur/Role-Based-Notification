@@ -13,20 +13,21 @@ function timeAgo(dateStr) {
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export default function NotificationModal({ notification, onClose }) {
-  const { activeUser, refreshNotifications } = useApp()
+export default function NotificationModal({ notification, senderName, senderRole, onClose }) {
+  const { activeUser, users, refreshNotifications, refreshAllUnreadCounts } = useApp()
 
-  // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [onClose])
 
-  // Auto mark as read when opened
   useEffect(() => {
     if (!notification.is_read) {
-      markRead(notification.id).then(() => refreshNotifications(activeUser.id))
+      markRead(notification.id).then(() => {
+        refreshNotifications(activeUser.id)
+        refreshAllUnreadCounts(users)
+      })
     }
   }, [notification.id])
 
@@ -34,35 +35,33 @@ export default function NotificationModal({ notification, onClose }) {
     if (notification.is_read) await markUnread(notification.id)
     else await markRead(notification.id)
     await refreshNotifications(activeUser.id)
+    refreshAllUnreadCounts(users)
     onClose()
   }
 
-  const senderName = notification.sent_by_name || 'System'
-  // Derive a fake role for the avatar color — use first letter heuristic or default
-  const senderRole = 'Admin'
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
       onClick={onClose}
     >
       <div
-        className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden animate-fade-up"
+        className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-up"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50">
-          <div className="flex items-center gap-3">
-            {/* Sender avatar */}
+          <div className="flex items-center gap-3 min-w-0">
             <UserAvatar name={senderName} role={senderRole} size="lg" />
-            <div>
-              <p className="text-base font-black text-gray-900 leading-tight">{senderName}</p>
-              <p className="text-xs text-gray-400 leading-tight mt-0.5">{timeAgo(notification.created_at)}</p>
+            <div className="min-w-0">
+              <p className="text-base font-black text-gray-900 leading-tight truncate">{senderName}</p>
+              <p className="text-xs text-gray-400 leading-tight mt-0.5">
+                {senderRole} · {timeAgo(notification.created_at)}
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition flex-shrink-0 ml-3"
           >
             <XIcon className="w-4 h-4" />
           </button>

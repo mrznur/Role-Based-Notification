@@ -14,27 +14,23 @@ function timeAgo(dateStr) {
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-function BotAvatar() {
-  return (
-    <div className="w-9 h-9 rounded-lg bg-slack-sidebar flex items-center justify-center flex-shrink-0 shadow-sm">
-      <span className="text-white text-[13px] font-black">N</span>
-    </div>
-  )
-}
-
 export default function NotificationItem({ notification }) {
-  const { activeUser, refreshNotifications } = useApp()
+  const { activeUser, users, refreshNotifications, refreshAllUnreadCounts } = useApp()
   const [loading, setLoading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
 
+  const senderUser = users.find(u => u.name === notification.sent_by_name)
+  const senderName = notification.sent_by_name || 'Rafiul Islam'
+  const senderRole = senderUser?.role || 'Admin'
+
   const handleToggleRead = async (e) => {
-    // Prevent the row click (modal open) from firing
     e.stopPropagation()
     setLoading(true)
     try {
       if (notification.is_read) await markUnread(notification.id)
       else await markRead(notification.id)
       await refreshNotifications(activeUser.id)
+      refreshAllUnreadCounts(users) // update sidebar badges
     } finally {
       setLoading(false)
     }
@@ -42,7 +38,6 @@ export default function NotificationItem({ notification }) {
 
   return (
     <>
-      {/* Clicking the row opens the modal */}
       <div
         onClick={() => setModalOpen(true)}
         className={`group flex gap-3 px-4 py-3 transition-colors cursor-pointer ${
@@ -51,23 +46,25 @@ export default function NotificationItem({ notification }) {
             : 'bg-blue-50/40 hover:bg-blue-50/70'
         }`}
       >
-        {/* Bot avatar */}
+        {/* Sender avatar */}
         <div className="flex-shrink-0 mt-0.5">
-          <BotAvatar />
+          <UserAvatar name={senderName} role={senderRole} size="lg" />
         </div>
 
         {/* Message body */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-baseline gap-2 mb-0.5">
+          <div className="flex items-baseline gap-2 mb-0.5 flex-wrap">
             <span className={`text-base font-black leading-tight ${
               notification.is_read ? 'text-gray-500' : 'text-gray-900'
             }`}>
-              {notification.sent_by_name || 'System'}
+              {senderName}
             </span>
+            {/* Role label next to name */}
+            <span className="text-xs text-gray-400 font-medium">{senderRole}</span>
             {!notification.is_read && (
-              <span className="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0 mb-0.5" />
+              <span className="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0" />
             )}
-            <span className="text-xs text-gray-400 font-normal">
+            <span className="text-xs text-gray-400 font-normal ml-auto">
               {timeAgo(notification.created_at)}
             </span>
           </div>
@@ -78,7 +75,6 @@ export default function NotificationItem({ notification }) {
             {notification.title}
           </p>
 
-          {/* Truncated preview — full content opens in modal */}
           <p className={`text-sm leading-relaxed mt-0.5 truncate ${
             notification.is_read ? 'text-gray-400' : 'text-gray-600'
           }`}>
@@ -86,13 +82,13 @@ export default function NotificationItem({ notification }) {
           </p>
         </div>
 
-        {/* Hover action button */}
-        <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        {/* Hover action */}
+        <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity self-start mt-1">
           <button
             onClick={handleToggleRead}
             disabled={loading}
             title={notification.is_read ? 'Mark unread' : 'Mark read'}
-            className="flex items-center gap-1 px-2 py-1 rounded border border-gray-200 bg-white text-xs font-semibold text-gray-500 hover:text-gray-800 hover:border-gray-300 hover:shadow-sm transition-all"
+            className="flex items-center gap-1 px-2 py-1 rounded border border-gray-200 bg-white text-xs font-semibold text-gray-500 hover:text-gray-800 hover:border-gray-300 hover:shadow-sm transition-all whitespace-nowrap"
           >
             {loading
               ? <div className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
@@ -103,10 +99,11 @@ export default function NotificationItem({ notification }) {
         </div>
       </div>
 
-      {/* Modal — rendered outside the row via portal-like pattern */}
       {modalOpen && (
         <NotificationModal
           notification={notification}
+          senderName={senderName}
+          senderRole={senderRole}
           onClose={() => setModalOpen(false)}
         />
       )}
